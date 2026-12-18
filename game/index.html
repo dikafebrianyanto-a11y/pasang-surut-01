@@ -1,0 +1,1099 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pasang Surut — Penjaga Mercusuar</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --ink: #f4ead2; --dim: #b9c4c9; --gold: #f2c14e; --teal: #2ec4b6;
+    --coral: #ff7a59; --deep: #0b2233; --panel: rgba(9, 32, 48, .88);
+    --line: rgba(242, 193, 78, .35);
+  }
+  body {
+    font-family: Georgia, 'Times New Roman', serif; color: var(--ink);
+    background: linear-gradient(180deg, #071a2b 0%, #0d2f45 42%, #14506b 72%, #1b6a7d 100%);
+    min-height: 100vh; overflow-x: hidden;
+  }
+  .stars { position: fixed; inset: 0; pointer-events: none; opacity: .8;
+    background-image:
+      radial-gradient(2px 2px at 12% 18%, #fff8, transparent),
+      radial-gradient(1.5px 1.5px at 34% 9%, #fff7, transparent),
+      radial-gradient(2px 2px at 58% 22%, #fff6, transparent),
+      radial-gradient(1.5px 1.5px at 76% 12%, #fff8, transparent),
+      radial-gradient(2px 2px at 90% 30%, #fff5, transparent),
+      radial-gradient(1.5px 1.5px at 45% 33%, #fff5, transparent),
+      radial-gradient(1.5px 1.5px at 22% 40%, #fff4, transparent),
+      radial-gradient(2px 2px at 67% 5%, #fff7, transparent);
+  }
+  .moon { position: fixed; top: 34px; right: 6vw; width: 74px; height: 74px; border-radius: 50%;
+    background: radial-gradient(circle at 38% 36%, #fffbe8, #f2d98c 62%, #d9b45f);
+    box-shadow: 0 0 60px 18px rgba(242, 217, 140, .35); pointer-events: none; }
+  .waves { position: fixed; left: 0; right: 0; bottom: 0; height: 120px; pointer-events: none; opacity: .55; }
+  #app { position: relative; z-index: 2; max-width: 1240px; margin: 0 auto; padding: 18px 20px 40px; }
+  button { font-family: inherit; cursor: pointer; }
+  .btn {
+    background: linear-gradient(180deg, #f7d774, #e0a83a); color: #3a2703; border: 2px solid #8a6414;
+    border-radius: 12px; padding: 12px 26px; font-size: 18px; font-weight: bold; letter-spacing: .4px;
+    box-shadow: 0 4px 0 #8a6414, 0 8px 18px rgba(0,0,0,.4); transition: transform .08s;
+  }
+  .btn:hover { transform: translateY(-2px); }
+  .btn:active { transform: translateY(2px); box-shadow: 0 1px 0 #8a6414; }
+  .btn.ghost { background: rgba(13, 47, 69, .85); color: var(--ink); border-color: var(--line); box-shadow: none; }
+  .btn:disabled { opacity: .45; cursor: not-allowed; transform: none; }
+  /* ---------- top bar ---------- */
+  .topbar {
+    display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between;
+    background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 10px 16px;
+    margin-bottom: 14px; backdrop-filter: blur(4px);
+  }
+  .topbar .brand { font-size: 20px; font-weight: bold; letter-spacing: 2px; color: var(--gold); }
+  .stat { display: inline-flex; align-items: center; gap: 6px; font-size: 16px; margin-right: 14px; }
+  .stat b { color: #fff; }
+  .hpbar { width: 150px; height: 14px; background: #33160f; border: 1px solid #0008; border-radius: 7px; overflow: hidden; display: inline-block; vertical-align: middle; }
+  .hpbar > div { height: 100%; background: linear-gradient(90deg, #e5484d, #ff7a59); transition: width .35s; }
+  .relics { display: flex; gap: 6px; flex-wrap: wrap; }
+  .relic { background: #123a52; border: 1px solid var(--line); border-radius: 20px; padding: 3px 11px; font-size: 13px; }
+  .relic span { color: var(--gold); }
+  /* ---------- title ---------- */
+  .title-wrap { text-align: center; padding-top: 4vh; }
+  .lighthouse { margin: 0 auto 6px; display: block; filter: drop-shadow(0 10px 24px rgba(0,0,0,.5)); }
+  h1.game-title {
+    font-size: clamp(52px, 9vw, 96px); letter-spacing: 10px; color: var(--gold);
+    text-shadow: 0 3px 0 #8a6414, 0 10px 34px rgba(0,0,0,.65); line-height: 1.02;
+  }
+  .subtitle { font-size: clamp(17px, 2.6vw, 24px); color: var(--dim); letter-spacing: 4px; margin: 8px 0 20px; }
+  .title-card {
+    max-width: 760px; margin: 0 auto 22px; background: var(--panel); border: 1px solid var(--line);
+    border-radius: 16px; padding: 18px 26px; font-size: 17px; line-height: 1.55; text-align: left;
+  }
+  .title-card b { color: var(--gold); }
+  .title-btns { display: flex; gap: 14px; justify-content: center; flex-wrap: wrap; }
+  .feat-row { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; margin-top: 24px; }
+  .feat { background: rgba(9,32,48,.75); border: 1px solid var(--line); border-radius: 12px; padding: 12px 18px; width: 218px; }
+  .feat .big { font-size: 26px; color: var(--teal); font-weight: bold; }
+  .feat .small { font-size: 14px; color: var(--dim); margin-top: 3px; line-height: 1.4; }
+  /* ---------- map ---------- */
+  .map-head { text-align: center; margin-bottom: 6px; }
+  .map-head h2 { font-size: 34px; color: var(--gold); letter-spacing: 3px; }
+  .map-head p { color: var(--dim); font-size: 16px; margin-top: 4px; }
+  .map-board { position: relative; background: linear-gradient(180deg, rgba(7,26,43,.65), rgba(20,80,107,.55));
+    border: 1px solid var(--line); border-radius: 18px; padding: 26px 10px 18px; overflow: hidden; }
+  .map-row { display: flex; justify-content: center; gap: clamp(14px, 6vw, 84px); margin: 7px 0 11px; position: relative; z-index: 2; }
+  .node {
+    width: 64px; height: 64px; border-radius: 50%; border: 3px solid #5b7d8c; position: relative;
+    background: radial-gradient(circle at 35% 30%, #2b5a73, #123a52 70%); color: var(--ink);
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px;
+    font-size: 24px; transition: transform .1s;
+  }
+  .node small { font-size: 10.5px; letter-spacing: .5px; color: var(--dim); }
+  .node.done { border-color: var(--teal); opacity: .55; }
+  .node.done::after { content: '✓'; position: absolute; top: -8px; right: -4px; color: var(--teal); font-size: 20px; font-weight: bold; }
+  .node.open { border-color: var(--gold); box-shadow: 0 0 0 4px rgba(242,193,78,.25), 0 0 26px rgba(242,193,78,.55); animation: pulse 1.6s infinite; }
+  .node.open:hover { transform: scale(1.1); }
+  .node.locked { opacity: .38; }
+  .node.boss { width: 82px; height: 82px; font-size: 32px; border-color: var(--coral); }
+  @keyframes pulse { 0%,100% { box-shadow: 0 0 0 4px rgba(242,193,78,.25), 0 0 18px rgba(242,193,78,.4);} 50% { box-shadow: 0 0 0 7px rgba(242,193,78,.18), 0 0 34px rgba(242,193,78,.75);} }
+  .floor-tag { text-align: center; color: var(--dim); font-size: 13px; letter-spacing: 2px; margin-top: 2px; }
+  /* ---------- battle ---------- */
+  .battle-grid { display: grid; grid-template-columns: 300px 1fr 300px; gap: 14px; align-items: start; }
+  @media (max-width: 980px) { .battle-grid { grid-template-columns: 1fr; } }
+  .fighter { background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 14px; text-align: center; }
+  .fighter .art { height: 168px; display: flex; align-items: flex-end; justify-content: center; }
+  .fighter h3 { font-size: 21px; margin: 6px 0 2px; }
+  .fighter .role { color: var(--dim); font-size: 13.5px; letter-spacing: 1.5px; }
+  .fighter .hpbar { width: 100%; height: 18px; margin: 10px 0 4px; }
+  .fighter .hpnum { font-size: 17px; font-weight: bold; }
+  .chips { display: flex; gap: 6px; justify-content: center; flex-wrap: wrap; margin-top: 9px; min-height: 26px; }
+  .chip { border-radius: 14px; padding: 2px 10px; font-size: 13px; border: 1px solid #0006; }
+  .chip.block { background: #27567a; } .chip.str { background: #7a4a1e; }
+  .chip.rust { background: #4d5b23; } .chip.weak { background: #5b3a6e; } .chip.vuln { background: #7a2750; }
+  .intent { margin-top: 10px; background: rgba(255,122,89,.14); border: 1px dashed var(--coral);
+    border-radius: 10px; padding: 8px 10px; font-size: 15.5px; }
+  .intent b { color: var(--coral); }
+  .opp-hand { display: flex; gap: 5px; justify-content: center; margin-top: 12px; }
+  .opp-card { width: 34px; height: 48px; border-radius: 5px; border: 2px solid var(--gold);
+    background: repeating-linear-gradient(45deg, #123a52 0 6px, #0d2f45 6px 12px); transform: rotate(-4deg); }
+  .opp-card:nth-child(2n) { transform: rotate(3deg) translateY(-3px); }
+  .center-col { display: flex; flex-direction: column; gap: 12px; }
+  .tide-box { background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 14px 18px; text-align: center; }
+  .tide-box h4 { letter-spacing: 3px; color: var(--teal); font-size: 15px; }
+  .tide-meter { display: flex; gap: 5px; justify-content: center; margin: 10px 0 6px; }
+  .tide-pip { width: 44px; height: 22px; border-radius: 6px; background: #0d2f45; border: 1px solid #2b5a73; }
+  .tide-pip.on { background: linear-gradient(180deg, #5eead4, #0e7490); box-shadow: 0 0 12px rgba(46,196,182,.7); }
+  .tide-note { font-size: 14.5px; color: var(--dim); line-height: 1.45; }
+  .tide-note b { color: var(--teal); }
+  .log { background: rgba(7,26,43,.8); border: 1px solid #2b5a73; border-radius: 14px; padding: 12px 16px;
+    height: 148px; overflow-y: auto; font-size: 15px; line-height: 1.5; }
+  .log .you { color: #a7f3ea; } .log .foe { color: #ffb59d; } .log .sys { color: var(--gold); }
+  .turn-banner { text-align: center; font-size: 19px; letter-spacing: 2px; color: var(--gold); }
+  /* ---------- cards ---------- */
+  .hand { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; margin-top: 16px; min-height: 216px; }
+  .card {
+    width: 152px; min-height: 212px; border-radius: 14px; padding: 10px 11px 12px; position: relative;
+    text-align: left; color: #1d2b33; border: 3px solid #6b4f16; display: flex; flex-direction: column;
+    background: linear-gradient(180deg, #fdf6dd, #f3e2b3); box-shadow: 0 8px 20px rgba(0,0,0,.45);
+    transition: transform .1s;
+  }
+  .card:hover:not(:disabled) { transform: translateY(-12px) rotate(-1deg); }
+  .card:disabled { filter: grayscale(.65) brightness(.72); cursor: not-allowed; }
+  .card.atk { background: linear-gradient(180deg, #ffe3d3, #f7bd93); border-color: #8a3b14; }
+  .card.skl { background: linear-gradient(180deg, #d8f3ee, #a8ddd2); border-color: #14524a; }
+  .card.pwr { background: linear-gradient(180deg, #eadcff, #c3a6e8); border-color: #4a2a7a; }
+  .card .cost { position: absolute; top: -12px; left: -12px; width: 40px; height: 40px; border-radius: 50%;
+    background: radial-gradient(circle at 35% 30%, #ffe9a3, #e0a83a); border: 3px solid #8a6414;
+    display: flex; align-items: center; justify-content: center; font-size: 21px; font-weight: bold; color: #3a2703; z-index: 2; }
+  .card .cname { font-size: 16.5px; font-weight: bold; line-height: 1.15; padding-left: 22px; min-height: 38px; }
+  .card .ctype { font-size: 11.5px; letter-spacing: 1.6px; text-transform: uppercase; color: #5c4a22; padding-left: 22px; }
+  .card .cart { font-size: 44px; text-align: center; margin: 8px 0 4px; line-height: 1; }
+  .card .cdesc { font-size: 14px; line-height: 1.42; flex: 1; }
+  .card .cdesc b { color: #8a3b14; }
+  .card .cfoot { font-size: 11.5px; color: #6b5a33; border-top: 1px solid #0002; padding-top: 5px; margin-top: 6px; }
+  .card .up { color: #0e7490; font-weight: bold; }
+  .hand-bar { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-top: 14px; }
+  .energy { font-size: 20px; }
+  .energy .orb { display: inline-block; width: 26px; height: 26px; border-radius: 50%; margin-right: 4px; vertical-align: -5px;
+    background: radial-gradient(circle at 35% 30%, #fff3b0, #f2c14e 65%, #b57f16); border: 2px solid #8a6414; box-shadow: 0 0 14px rgba(242,193,78,.8); }
+  .energy .orb.off { background: #23404f; border-color: #35586b; box-shadow: none; }
+  .pile { font-size: 15px; color: var(--dim); }
+  .pile b { color: #fff; font-size: 18px; }
+  /* ---------- panels / reward / shop ---------- */
+  .panel { max-width: 980px; margin: 0 auto; background: var(--panel); border: 1px solid var(--line);
+    border-radius: 18px; padding: 26px 30px; text-align: center; }
+  .panel h2 { font-size: 36px; color: var(--gold); letter-spacing: 2px; margin-bottom: 8px; }
+  .panel p { font-size: 17px; line-height: 1.55; color: var(--dim); }
+  .pick-row { display: flex; gap: 16px; justify-content: center; flex-wrap: wrap; margin: 22px 0; }
+  .pick-row .card { width: 176px; min-height: 238px; }
+  .shop-grid { display: flex; gap: 14px; justify-content: center; flex-wrap: wrap; margin: 20px 0; }
+  .shop-item { display: flex; flex-direction: column; align-items: center; gap: 8px; }
+  .price { font-size: 17px; color: var(--gold); font-weight: bold; }
+  .choice-list { display: flex; flex-direction: column; gap: 12px; max-width: 640px; margin: 20px auto 4px; }
+  .choice { text-align: left; background: rgba(18,58,82,.9); border: 1px solid var(--line); color: var(--ink);
+    border-radius: 12px; padding: 15px 18px; font-size: 16.5px; line-height: 1.45; }
+  .choice:hover:not(:disabled) { border-color: var(--gold); background: rgba(27,80,110,.95); }
+  .choice b { color: var(--gold); }
+  .choice:disabled { opacity: .45; cursor: not-allowed; }
+  .grade { font-size: 120px; font-weight: bold; color: var(--gold); line-height: 1;
+    text-shadow: 0 4px 0 #8a6414, 0 14px 40px rgba(0,0,0,.6); }
+  .score-table { margin: 18px auto; border-collapse: collapse; font-size: 17px; min-width: 340px; }
+  .score-table td { padding: 6px 18px; border-bottom: 1px solid #ffffff1f; text-align: left; }
+  .score-table td:last-child { text-align: right; font-weight: bold; color: #fff; }
+  .deck-grid { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; margin: 18px 0; }
+  .deck-grid .card { width: 132px; min-height: 184px; }
+  .deck-grid .card .cart { font-size: 34px; }
+  .kbd { background: #0d2f45; border: 1px solid #2b5a73; border-bottom-width: 3px; border-radius: 5px; padding: 0 7px; font-size: 13px; }
+  .shake { animation: shake .35s; }
+  @keyframes shake { 0%,100%{transform:translateX(0)} 25%{transform:translateX(-7px)} 75%{transform:translateX(7px)} }
+  .float-num { position: fixed; z-index: 50; font-size: 30px; font-weight: bold; pointer-events: none;
+    text-shadow: 0 2px 6px #000; animation: floatUp 1s forwards; }
+  @keyframes floatUp { from { opacity: 1; transform: translateY(0);} to { opacity: 0; transform: translateY(-64px);} }
+  @media (max-width: 640px) {
+    .card { width: 46vw; min-height: 196px; }
+    .hand { gap: 8px; }
+    h1.game-title { letter-spacing: 4px; }
+    .node { width: 60px; height: 60px; font-size: 19px; }
+  }
+</style>
+</head>
+<body>
+<div class="stars"></div><div class="moon"></div>
+<svg class="waves" viewBox="0 0 1440 120" preserveAspectRatio="none" aria-hidden="true">
+  <path d="M0,60 C240,110 480,10 720,60 C960,110 1200,10 1440,60 L1440,120 L0,120 Z" fill="#0a3550"/>
+  <path d="M0,84 C240,120 480,44 720,84 C960,120 1200,44 1440,84 L1440,120 L0,120 Z" fill="#07263a"/>
+</svg>
+<div id="app"></div>
+<script>
+'use strict';
+/* ================================================================
+   PASANG SURUT — Penjaga Mercusuar
+   Campaign deckbuilder: sail 12 ports, ride the tide meter.
+   Tide (Pasang) rises every turn; wave cards hit harder at high
+   tide, shell cards guard better at low tide. Spend tide for
+   burst effects, or hold it and let the sea do the work.
+   ================================================================ */
+const $ = (s, el) => (el || document).querySelector(s);
+const app = document.getElementById('app');
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+let seed = (Date.now() % 2147483647) || 12345;
+function rnd() { seed = (seed * 48271) % 2147483647; return seed / 2147483647; }
+function ri(a, b) { return a + Math.floor(rnd() * (b - a + 1)); }
+function pick(arr) { return arr[Math.floor(rnd() * arr.length)]; }
+function shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+/* ---------- sound: tiny WebAudio synth, no assets ---------- */
+let AC = null;
+function beep(freq, dur, type, vol, slide) {
+  try {
+    AC = AC || new (window.AudioContext || window.webkitAudioContext)();
+    const o = AC.createOscillator(), g = AC.createGain();
+    o.type = type || 'sine'; o.frequency.value = freq;
+    if (slide) o.frequency.exponentialRampToValueAtTime(slide, AC.currentTime + dur);
+    g.gain.setValueAtTime(vol || .12, AC.currentTime);
+    g.gain.exponentialRampToValueAtTime(.0001, AC.currentTime + dur);
+    o.connect(g).connect(AC.destination); o.start(); o.stop(AC.currentTime + dur);
+  } catch (e) { /* audio is decoration only */ }
+}
+const sfx = {
+  card: () => beep(520, .09, 'triangle', .08, 760),
+  hit: () => beep(160, .16, 'sawtooth', .1, 70),
+  block: () => beep(300, .12, 'square', .06, 210),
+  coin: () => { beep(990, .08, 'sine', .09); setTimeout(() => beep(1320, .12, 'sine', .09), 70); },
+  win: () => [523, 659, 784, 1046].forEach((f, i) => setTimeout(() => beep(f, .22, 'triangle', .11), i * 130)),
+  lose: () => [392, 330, 262, 196].forEach((f, i) => setTimeout(() => beep(f, .26, 'triangle', .1), i * 160)),
+  tide: () => beep(220, .3, 'sine', .07, 440),
+};
+
+/* ---------- card database ----------
+   kind: atk | skl | pwr.  fx(ctx) applies the effect in battle.
+   desc(up) renders readable numbers; up = upgraded copy.        */
+const CARDS = {
+  ombak:   { name:'Ombak Kecil', kind:'atk', cost:1, art:'🌊', rarity:'dasar',
+             desc:u=>`Serang <b>${u?9:6}</b>. +1 damage per level Pasang.`,
+             fx:(b,u)=>hitFoe(b, (u?9:6) + b.tide) },
+  karang:  { name:'Perisai Karang', kind:'skl', cost:1, art:'🪸', rarity:'dasar',
+             desc:u=>`Dapat <b>${u?8:5}</b> Blok. +1 Blok per level Surut (5 − Pasang).`,
+             fx:(b,u)=>gainBlock(b, (u?8:5) + (5 - b.tide)) },
+  jangkar: { name:'Jangkar Besi', kind:'atk', cost:2, art:'⚓', rarity:'umum',
+             desc:u=>`Serang <b>${u?16:12}</b>. Musuh Lemah ${u?2:1} giliran.`,
+             fx:(b,u)=>{ hitFoe(b, u?16:12); b.foe.weak += u?2:1; } },
+  pusaran: { name:'Pusaran Arus', kind:'atk', cost:1, art:'🌀', rarity:'umum',
+             desc:u=>`Serang <b>${u?5:4}</b> sebanyak <b>${u?3:2}</b> kali.`,
+             fx:(b,u)=>{ for (let i=0;i<(u?3:2);i++) hitFoe(b, u?5:4); } },
+  pasangnaik:{ name:'Pasang Naik', kind:'skl', cost:0, art:'🌕', rarity:'umum',
+             desc:u=>`Pasang +<b>${u?3:2}</b>. Ambil ${u?2:1} kartu.`,
+             fx:(b,u)=>{ setTide(b, b.tide + (u?3:2)); drawCards(b, u?2:1); } },
+  surut:   { name:'Surut Mendadak', kind:'skl', cost:1, art:'🐚', rarity:'umum',
+             desc:u=>`Kuras semua Pasang: Blok <b>${u?5:4}</b> per level terkuras.`,
+             fx:(b,u)=>{ gainBlock(b, b.tide * (u?5:4)); setTide(b, 0); } },
+  tsunami: { name:'Tsunami Mini', kind:'atk', cost:2, art:'🌊', rarity:'langka',
+             desc:u=>`Kuras semua Pasang: serang <b>${u?7:6}</b> per level terkuras.`,
+             fx:(b,u)=>{ hitFoe(b, Math.max(4, b.tide * (u?7:6))); setTide(b, 0); } },
+  karat:   { name:'Karat Laut', kind:'skl', cost:1, art:'🦀', rarity:'umum',
+             desc:u=>`Musuh kena Karat <b>${u?6:4}</b> (damage tiap awal gilirannya).`,
+             fx:(b,u)=>{ b.foe.rust += u?6:4; blog(b, `Karat menempel: ${b.foe.rust} total.`, 'you'); } },
+  aruskuat:{ name:'Arus Kuat', kind:'pwr', cost:1, art:'💪', rarity:'umum',
+             desc:u=>`Kekuatan +<b>${u?3:2}</b> sampai akhir pertarungan.`,
+             fx:(b,u)=>{ b.str += u?3:2; blog(b, `Kekuatanmu sekarang +${b.str}.`, 'you'); } },
+  lentera: { name:'Lentera Cadangan', kind:'skl', cost:0, art:'🏮', rarity:'umum',
+             desc:u=>`Dapat <b>${u?2:1}</b> Lampu. Habis pakai (Exhaust).`,
+             fx:(b,u)=>{ b.energy += u?2:1; }, exhaust:true },
+  peta:    { name:'Peta Bintang', kind:'skl', cost:1, art:'🗺️', rarity:'umum',
+             desc:u=>`Ambil <b>${u?3:2}</b> kartu.`,
+             fx:(b,u)=>drawCards(b, u?3:2) },
+  badai:   { name:'Badai Petir', kind:'atk', cost:2, art:'⛈️', rarity:'langka',
+             desc:u=>`Serang <b>${u?14:10}</b>. Jika Pasang ≥ 4, serang lagi <b>${u?14:10}</b>.`,
+             fx:(b,u)=>{ hitFoe(b, u?14:10); if (b.tide >= 4) hitFoe(b, u?14:10); } },
+  benteng: { name:'Benteng Pasir', kind:'skl', cost:2, art:'🏖️', rarity:'umum',
+             desc:u=>`Dapat <b>${u?18:13}</b> Blok.`,
+             fx:(b,u)=>gainBlock(b, u?18:13) },
+  siren:   { name:'Nyanyian Siren', kind:'skl', cost:1, art:'🧜', rarity:'langka',
+             desc:u=>`Musuh Rentan ${u?3:2} giliran (menerima +50% damage).`,
+             fx:(b,u)=>{ b.foe.vuln += u?3:2; } },
+  duyung:  { name:'Berkah Duyung', kind:'skl', cost:1, art:'🐠', rarity:'langka',
+             desc:u=>`Pulihkan <b>${u?9:6}</b> HP. Exhaust.`,
+             fx:(b,u)=>heal(u?9:6), exhaust:true },
+  harpun:  { name:'Harpun Nelayan', kind:'atk', cost:1, art:'🔱', rarity:'umum',
+             desc:u=>`Serang <b>${u?11:8}</b>. Jika musuh berniat menyerang, +<b>${u?7:5}</b>.`,
+             fx:(b,u)=>hitFoe(b, (u?11:8) + (b.foe.intent && b.foe.intent.kind==='atk' ? (u?7:5) : 0)) },
+  jaring:  { name:'Jaring Kusut', kind:'skl', cost:1, art:'🕸️', rarity:'umum',
+             desc:u=>`Musuh Lemah ${u?3:2} dan Rentan ${u?2:1}.`,
+             fx:(b,u)=>{ b.foe.weak += u?3:2; b.foe.vuln += u?2:1; } },
+  mercusuar:{ name:'Sorot Mercusuar', kind:'pwr', cost:2, art:'🔦', rarity:'langka',
+             desc:u=>`Tiap awal giliranmu: Pasang +1 dan Blok <b>${u?6:4}</b>.`,
+             fx:(b,u)=>{ b.lighthouse += u?6:4; blog(b, 'Mercusuar menyala untukmu.', 'sys'); } },
+  gelombang:{ name:'Gelombang Ganda', kind:'atk', cost:1, art:'〰️', rarity:'umum',
+             desc:u=>`Serang <b>${u?7:5}</b>. Jika Pasang ≤ 1, ambil 2 kartu.`,
+             fx:(b,u)=>{ hitFoe(b, u?7:5); if (b.tide <= 1) drawCards(b, 2); } },
+  mutiara: { name:'Mutiara Hitam', kind:'skl', cost:0, art:'⚫', rarity:'langka',
+             desc:u=>`Dapat <b>${u?3:2}</b> Lampu, kehilangan ${u?2:3} HP. Exhaust.`,
+             fx:(b,u)=>{ b.energy += u?3:2; hurtPlayer(b, u?2:3, true); }, exhaust:true },
+  kepiting:{ name:'Capit Kepiting', kind:'atk', cost:1, art:'🦀', rarity:'umum',
+             desc:u=>`Serang <b>${u?8:6}</b>, dapat Blok sebesar damage yang masuk.`,
+             fx:(b,u)=>{ const d = hitFoe(b, u?8:6); gainBlock(b, d); } },
+  angin:   { name:'Angin Buritan', kind:'skl', cost:1, art:'⛵', rarity:'umum',
+             desc:u=>`Ambil ${u?2:1} kartu, Pasang +1, dapat 1 Lampu.`,
+             fx:(b,u)=>{ drawCards(b, u?2:1); setTide(b, b.tide + 1); b.energy += 1; } },
+  palung:  { name:'Palung Dalam', kind:'atk', cost:3, art:'🦑', rarity:'langka',
+             desc:u=>`Serang <b>${u?30:24}</b>. Pasang menjadi 5.`,
+             fx:(b,u)=>{ hitFoe(b, u?30:24); setTide(b, 5); } },
+};
+const POOL = Object.keys(CARDS).filter(id => CARDS[id].rarity !== 'dasar');
+function rewardChoices(n) {
+  const out = [];
+  while (out.length < n) {
+    const roll = rnd();
+    const want = roll < .18 ? 'langka' : 'umum';
+    const cands = POOL.filter(id => CARDS[id].rarity === want && !out.includes(id));
+    if (cands.length) out.push(pick(cands));
+  }
+  return out;
+}
+
+/* ---------- relics ---------- */
+const RELICS = {
+  kompas:  { name:'Kompas Perunggu', art:'🧭', desc:'Awal tiap pertarungan: ambil +1 kartu.' },
+  jangkar2:{ name:'Jangkar Mini', art:'⚓', desc:'Awal tiap pertarungan: 8 Blok.' },
+  botol:   { name:'Botol Pesan', art:'🍾', desc:'Hadiah emas +30%.' },
+  kerang:  { name:'Kerang Berbisik', art:'🐚', desc:'Pasang mulai di level 2 tiap pertarungan.' },
+  lentera2:{ name:'Lentera Abadi', art:'🏮', desc:'+1 Lampu di giliran pertama tiap pertarungan.' },
+  sisik:   { name:'Sisik Naga Laut', art:'🐉', desc:'HP maksimum +12, pulihkan 12.' },
+  koin:    { name:'Koin Karam', art:'🪙', desc:'Langsung dapat 90 emas.' },
+  pancing: { name:'Pancing Sakti', art:'🎣', desc:'Serangan pertamamu tiap giliran +3 damage.' },
+  garam:   { name:'Garam Penangkal', art:'🧂', desc:'Karat yang kamu pasang +2.' },
+  layar:   { name:'Layar Sutra', art:'⛵', desc:'Tiap Pasang mencapai 5, pulihkan 3 HP.' },
+  kunci:   { name:'Kunci Dermaga', art:'🗝️', desc:'Harga toko −25%.' },
+  bintang: { name:'Bintang Jatuh', art:'⭐', desc:'Skor akhir +400.' },
+};
+const RELIC_IDS = Object.keys(RELICS);
+
+/* ---------- enemies: readable intents, scaling by floor ---------- */
+const FOES = [
+  { id:'kepiting', name:'Kepiting Raksasa', role:'PENJAGA DERMAGA', art:'🦀', hp:42, hue:'#e0653a',
+    moves:[['atk',7],['atk',9],['guard',8],['atk',12]] },
+  { id:'ubur', name:'Ubur-Ubur Listrik', role:'SENGATAN SAMUDRA', art:'🪼', hp:36, hue:'#b07fe8',
+    moves:[['atk',6],['debuff',0],['atk',10],['atk',6]] },
+  { id:'gurita', name:'Gurita Karang', role:'DELAPAN LENGAN', art:'🐙', hp:55, hue:'#d95f8e',
+    moves:[['multi',4,3],['guard',10],['atk',13],['multi',5,2]] },
+  { id:'hiu', name:'Hiu Karang', role:'PEMANGSA SENYAP', art:'🦈', hp:62, hue:'#7fb3c8',
+    moves:[['atk',11],['buff',2],['atk',15],['atk',9]] },
+  { id:'penyu', name:'Penyu Besi', role:'BENTENG HIDUP', art:'🐢', hp:78, hue:'#6fae6a',
+    moves:[['guard',14],['atk',10],['guard',18],['atk',16]] },
+  { id:'bajak', name:'Kapten Bajak Laut', role:'ELITE — TEROR PELABUHAN', art:'🏴‍☠️', hp:105, hue:'#c9a227', elite:true,
+    moves:[['atk',14],['multi',6,2],['buff',3],['atk',19]] },
+  { id:'kraken', name:'Kraken Purba', role:'ELITE — MIMPI BURUK NELAYAN', art:'🦑', hp:120, hue:'#8e5fb0', elite:true,
+    moves:[['multi',5,3],['debuff',0],['atk',18],['guard',16]] },
+  { id:'leviathan', name:'LEVIATHAN', role:'BOS AKHIR — PENELAN MERCUSUAR', art:'🐋', hp:185, hue:'#3a86c8', boss:true,
+    moves:[['atk',16],['multi',7,2],['buff',3],['atk',22],['guard',20]] },
+];
+
+/* ---------- run state ---------- */
+let G = null;
+function newRun() {
+  G = {
+    hp: 72, maxHp: 72, gold: 60, floor: 0, score: 0,
+    deck: ['ombak','ombak','ombak','ombak','karang','karang','karang','karang','pasangnaik','harpun']
+      .map(id => ({ id, up:false })),
+    relics: [], map: buildMap(), path: [], kills: 0, elites: 0, cardsPlayed: 0,
+    startedAt: Date.now(), screen: 'map',
+  };
+  return G;
+}
+/* 12 floors: branching rows, boss on top. Node kinds weighted. */
+function buildMap() {
+  const rows = [];
+  const kinds = ['battle','battle','battle','event','shop','rest','treasure','elite'];
+  for (let f = 0; f < 12; f++) {
+    if (f === 11) { rows.push([{ kind:'boss', col:1 }]); continue; }
+    const width = f === 0 ? 2 : ri(2, 3);
+    const row = [];
+    for (let c = 0; c < width; c++) {
+      let kind;
+      if (f === 0) kind = 'battle';
+      else if (f === 5) kind = pick(['rest','shop','treasure']);
+      else if (f === 10) kind = pick(['rest','elite','shop']);
+      else kind = pick(kinds);
+      row.push({ kind, col: c });
+    }
+    rows.push(row);
+  }
+  return rows;
+}
+const NODE_META = {
+  battle:  { icon:'⚔️', label:'Tempur' },
+  elite:   { icon:'💀', label:'Elite' },
+  shop:    { icon:'🛒', label:'Toko' },
+  rest:    { icon:'🔥', label:'Api Unggun' },
+  event:   { icon:'❓', label:'Peristiwa' },
+  treasure:{ icon:'🎁', label:'Harta' },
+  boss:    { icon:'🐋', label:'LEVIATHAN' },
+};
+function hasRelic(id) { return G.relics.includes(id); }
+function gainRelic(id) {
+  if (hasRelic(id)) { G.gold += 40; return 'Relic kembar ditukar 40 emas.'; }
+  G.relics.push(id);
+  if (id === 'sisik') { G.maxHp += 12; G.hp = clamp(G.hp + 12, 0, G.maxHp); }
+  if (id === 'koin') G.gold += 90;
+  if (id === 'bintang') G.score += 400;
+  return `${RELICS[id].art} ${RELICS[id].name} — ${RELICS[id].desc}`;
+}
+function randomRelic() {
+  const left = RELIC_IDS.filter(id => !hasRelic(id));
+  return left.length ? pick(left) : pick(RELIC_IDS);
+}
+
+/* ---------- shared rendering ---------- */
+function topbar() {
+  if (!G) return '';
+  const pct = clamp(G.hp / G.maxHp * 100, 0, 100);
+  const relics = G.relics.length
+    ? `<div class="relics">${G.relics.map(id => `<span class="relic" title="${esc(RELICS[id].desc)}"><span>${RELICS[id].art}</span> ${esc(RELICS[id].name)}</span>`).join('')}</div>`
+    : '<div class="relics"><span class="relic">Belum ada relic</span></div>';
+  return `<div class="topbar">
+    <div><span class="brand">⚓ PASANG SURUT</span></div>
+    <div>
+      <span class="stat">❤️ <span class="hpbar"><div style="width:${pct}%"></div></span> <b>${G.hp}/${G.maxHp}</b></span>
+      <span class="stat">🪙 <b>${G.gold}</b> emas</span>
+      <span class="stat">🃏 <b>${G.deck.length}</b> kartu</span>
+      <span class="stat">🏝️ Pelabuhan <b>${Math.min(G.floor + 1, 12)}/12</b></span>
+      <span class="stat">⭐ Skor <b>${G.score}</b></span>
+    </div>
+    ${relics}
+  </div>`;
+}
+function cardHTML(inst, opts) {
+  opts = opts || {};
+  const c = CARDS[inst.id];
+  const kindLabel = c.kind === 'atk' ? 'Serangan' : c.kind === 'skl' ? 'Keahlian' : 'Kekuatan';
+  const suit = c.kind === 'atk' ? '🌊 Ombak' : c.kind === 'skl' ? '🐚 Kerang' : '⭐ Bintang';
+  const tag = opts.onclick ? 'button' : 'div';
+  const dis = opts.disabled ? 'disabled' : '';
+  const click = opts.onclick ? `onclick="${opts.onclick}"` : '';
+  return `<${tag} class="card ${c.kind}" ${click} ${dis}>
+    <div class="cost">${c.cost}</div>
+    <div class="cname">${esc(c.name)}${inst.up ? ' <span class="up">+</span>' : ''}</div>
+    <div class="ctype">${kindLabel} · ${c.rarity}</div>
+    <div class="cart">${c.art}</div>
+    <div class="cdesc">${c.desc(inst.up)}</div>
+    <div class="cfoot">${suit}${c.exhaust ? ' · Exhaust' : ''}${opts.foot ? ' · ' + opts.foot : ''}</div>
+  </${tag}>`;
+}
+function lighthouseSVG(h) {
+  return `<svg class="lighthouse" width="${h * .62}" height="${h}" viewBox="0 0 124 200" aria-hidden="true">
+    <polygon points="62,18 124,44 124,66" fill="rgba(242,217,140,.35)"/>
+    <polygon points="62,18 0,44 0,66" fill="rgba(242,217,140,.22)"/>
+    <rect x="48" y="52" width="28" height="118" fill="#e8e0c8"/>
+    <path d="M48 78 L76 66 L76 88 L48 100 Z" fill="#c0392b"/>
+    <path d="M48 122 L76 110 L76 132 L48 144 Z" fill="#c0392b"/>
+    <rect x="44" y="44" width="36" height="10" fill="#33414d"/>
+    <rect x="52" y="24" width="20" height="20" fill="#f7d774" stroke="#33414d" stroke-width="3"/>
+    <polygon points="48,24 76,24 62,8" fill="#c0392b"/>
+    <rect x="57" y="140" width="10" height="30" rx="5" fill="#33414d"/>
+    <path d="M20 186 Q40 172 62 186 T104 186 L104 200 L20 200 Z" fill="#14506b"/>
+    <path d="M8 196 Q32 184 56 196 T112 196" stroke="#5eead4" stroke-width="3" fill="none" opacity=".7"/>
+  </svg>`;
+}
+
+/* ---------- title screen ---------- */
+function showTitle() {
+  G = null;
+  app.innerHTML = `<div class="title-wrap">
+    ${lighthouseSVG(190)}
+    <h1 class="game-title">PASANG SURUT</h1>
+    <div class="subtitle">— PENJAGA MERCUSUAR —</div>
+    <div class="title-card">
+      Mercusuar terakhir di kepulauan mulai padam, dan <b>Leviathan</b> berenang mendekat.
+      Berlayarlah melewati <b>12 pelabuhan</b>, bangun dekmu kartu demi kartu, kumpulkan
+      <b>relic</b>, dan nyalakan lagi lampunya sebelum pasang tertinggi tiba.<br><br>
+      Kuncinya <b>Pasang</b>: meter air 0–5 yang naik tiap giliran. Kartu <b>🌊 Ombak</b> menghantam
+      lebih keras saat pasang tinggi; kartu <b>🐚 Kerang</b> menjaga lebih kuat saat surut.
+      Kuras pasangmu untuk ledakan besar — atau tahan, dan biarkan laut bekerja untukmu.
+    </div>
+    <div class="title-btns">
+      <button class="btn" onclick="startRun()">⛵ Berlayar Sekarang</button>
+      <button class="btn ghost" onclick="showHow()">📜 Cara Bermain</button>
+    </div>
+    <div class="feat-row">
+      <div class="feat"><div class="big">12</div><div class="small">pelabuhan bercabang: tempur, elite, toko, api unggun, peristiwa, harta</div></div>
+      <div class="feat"><div class="big">22</div><div class="small">kartu untuk dibangun &amp; di-upgrade jadi versi + yang lebih kuat</div></div>
+      <div class="feat"><div class="big">12</div><div class="small">relic yang mengubah cara dekmu bermain di tiap pelayaran</div></div>
+      <div class="feat"><div class="big">S–C</div><div class="small">grade akhir dari skor: kemenangan, elite, HP tersisa, kecepatan</div></div>
+    </div>
+  </div>`;
+}
+function showHow() {
+  app.innerHTML = `<div class="panel" style="margin-top:5vh">
+    <h2>📜 Cara Bermain</h2>
+    <p style="text-align:left">
+      <b style="color:var(--gold)">Tujuan:</b> kalahkan Leviathan di pelabuhan ke-12 sebelum HP-mu habis.<br><br>
+      <b style="color:var(--gold)">Giliran:</b> kamu dapat 3 🏮 Lampu dan 5 kartu. Klik kartu untuk memainkannya
+      (atau tekan <span class="kbd">1</span>–<span class="kbd">9</span>), lalu <b>Akhiri Giliran</b>
+      (<span class="kbd">Space</span>). Blok hilang di awal giliranmu berikutnya.<br><br>
+      <b style="color:var(--gold)">Pasang (0–5):</b> naik +1 di awal tiap giliranmu. Serangan Ombak Kecil
+      menambah damage sebesar level Pasang; Perisai Karang menambah Blok sebesar level Surut.
+      Kartu seperti Tsunami Mini menguras seluruh Pasang jadi damage raksasa.<br><br>
+      <b style="color:var(--gold)">Niat musuh</b> selalu terlihat — rencanakan Blok saat ia akan menyerang besar,
+      dan serang habis-habisan saat ia bertahan atau menguatkan diri.<br><br>
+      <b style="color:var(--gold)">Di antara tempur:</b> pilih 1 dari 3 kartu hadiah, beli kartu/relic di toko,
+      upgrade atau pulihkan HP di api unggun, dan ambil keputusan di peristiwa. Dek ramping yang ter-upgrade
+      mengalahkan dek gemuk yang acak.
+    </p>
+    <div style="margin-top:22px"><button class="btn" onclick="showTitle()">← Kembali</button></div>
+  </div>`;
+}
+function startRun() { newRun(); sfx.tide(); showMap(); }
+
+/* ---------- campaign map ---------- */
+function showMap() {
+  G.screen = 'map';
+  const rowsHtml = G.map.map((row, f) => {
+    const nodes = row.map((node, c) => {
+      const meta = NODE_META[node.kind];
+      const done = f < G.floor;
+      const open = f === G.floor;
+      const cls = 'node' + (node.kind === 'boss' ? ' boss' : '') + (done ? ' done' : open ? ' open' : ' locked');
+      const click = open ? `onclick="enterNode(${f},${c})"` : '';
+      const tag = open ? 'button' : 'div';
+      return `<${tag} class="${cls}" ${click} title="${meta.label}"><span>${meta.icon}</span><small>${meta.label}</small></${tag}>`;
+    }).join('');
+    return `<div class="floor-tag">PELABUHAN ${f + 1}${f === 11 ? ' — GERBANG LEVIATHAN' : ''}</div><div class="map-row">${nodes}</div>`;
+  }).reverse().join('');
+  app.innerHTML = topbar() + `<div class="map-head">
+      <h2>🗺️ Peta Pelayaran</h2>
+      <p>Pilih pelabuhan berikutnya di baris yang menyala emas. Jalurmu menentukan kartu, relic, dan risiko.</p>
+    </div>
+    <div class="map-board">${rowsHtml}</div>
+    <div style="text-align:center;margin-top:16px">
+      <button class="btn ghost" onclick="showDeck('map')">🃏 Lihat Dek (${G.deck.length})</button>
+    </div>`;
+  window.scrollTo(0, 0);
+}
+function showDeck(back) {
+  const sorted = [...G.deck].sort((a, b) => CARDS[a.id].cost - CARDS[b.id].cost || a.id.localeCompare(b.id));
+  app.innerHTML = topbar() + `<div class="panel" style="max-width:1100px">
+    <h2>🃏 Dekmu — ${G.deck.length} kartu</h2>
+    <p>${G.deck.filter(c => c.up).length} kartu sudah ter-upgrade (+). Relic: ${G.relics.length ? G.relics.map(id => RELICS[id].art + ' ' + RELICS[id].name).join(', ') : 'belum ada'}.</p>
+    <div class="deck-grid">${sorted.map(inst => cardHTML(inst)).join('')}</div>
+    <button class="btn" onclick="${back === 'map' ? 'showMap()' : 'renderBattle()'}">← Kembali</button>
+  </div>`;
+}
+function enterNode(f, c) {
+  const node = G.map[f][c];
+  G.path.push(node.kind);
+  if (node.kind === 'battle') startBattle(false, false);
+  else if (node.kind === 'elite') startBattle(true, false);
+  else if (node.kind === 'boss') startBattle(false, true);
+  else if (node.kind === 'shop') showShop();
+  else if (node.kind === 'rest') showRest();
+  else if (node.kind === 'treasure') showTreasure();
+  else showEvent();
+}
+function advanceFloor() {
+  G.floor += 1;
+  G.score += 60;
+  if (G.floor >= 12) return showEnd(true);
+  showMap();
+}
+
+/* ---------- battle engine ---------- */
+let B = null;
+function foeFor(elite, boss) {
+  let base;
+  if (boss) base = FOES.find(f => f.boss);
+  else if (elite) base = pick(FOES.filter(f => f.elite));
+  else base = pick(FOES.filter(f => !f.elite && !f.boss));
+  const scale = 1 + G.floor * 0.07;
+  const hp = Math.round(base.hp * scale);
+  return { ...base, hp, maxHp: hp, block: 0, str: 0, weak: 0, vuln: 0, rust: 0,
+           moveIdx: ri(0, base.moves.length - 1), intent: null };
+}
+function startBattle(elite, boss) {
+  const foe = foeFor(elite, boss);
+  B = {
+    foe, elite, boss, turn: 0, energy: 3, maxEnergy: 3,
+    tide: hasRelic('kerang') ? 2 : 0, str: 0, block: 0, lighthouse: 0,
+    draw: shuffle(G.deck.map(c => ({ ...c }))), hand: [], discard: [], exhaustPile: [],
+    log: [], over: false, firstAtkUsed: false,
+  };
+  if (hasRelic('jangkar2')) B.block += 8;
+  blog(B, boss ? 'LEVIATHAN muncul dari palung! Nyalakan mercusuar atau tenggelam.' :
+        elite ? `${foe.name} menghadang — elite! Hadiahnya sepadan.` :
+        `${foe.name} menghadang perahumu di pelabuhan ${G.floor + 1}.`, 'sys');
+  rollIntent(B);
+  beginPlayerTurn(true);
+  renderBattle();
+}
+function blog(b, msg, cls) { b.log.push({ msg, cls: cls || '' }); if (b.log.length > 60) b.log.shift(); }
+function setTide(b, v) {
+  const before = b.tide;
+  b.tide = clamp(v, 0, 5);
+  if (b.tide === 5 && before < 5) {
+    blog(b, '🌕 PASANG TERTINGGI! Ombakmu menghantam paling keras.', 'sys');
+    if (hasRelic('layar')) heal(3);
+  }
+}
+function drawCards(b, n) {
+  for (let i = 0; i < n; i++) {
+    if (!b.draw.length) {
+      if (!b.discard.length) return;
+      b.draw = shuffle(b.discard); b.discard = [];
+      blog(b, 'Tumpukan buang dikocok ulang jadi dek.', 'sys');
+    }
+    if (b.hand.length < 10) b.hand.push(b.draw.pop());
+  }
+}
+function gainBlock(b, n) { b.block += n; blog(b, `🛡️ Kamu dapat ${n} Blok (total ${b.block}).`, 'you'); sfx.block(); }
+function heal(n) {
+  const before = G.hp;
+  G.hp = clamp(G.hp + n, 0, G.maxHp);
+  if (B) blog(B, `💚 Pulih ${G.hp - before} HP (${G.hp}/${G.maxHp}).`, 'you');
+}
+function floatNum(text, color, anchorId) {
+  const el = document.createElement('div');
+  el.className = 'float-num'; el.textContent = text; el.style.color = color;
+  const a = anchorId && document.getElementById(anchorId);
+  const r = a ? a.getBoundingClientRect() : { left: innerWidth / 2, top: 200, width: 0 };
+  el.style.left = (r.left + r.width / 2 - 20) + 'px';
+  el.style.top = (r.top + 30) + 'px';
+  document.body.appendChild(el);
+  setTimeout(() => el.remove(), 1050);
+}
+function hitFoe(b, raw) {
+  let dmg = raw + b.str;
+  if (b.pWeak > 0) dmg = Math.floor(dmg * 0.75);
+  if (hasRelic('pancing') && !b.firstAtkUsed) { dmg += 3; b.firstAtkUsed = true; }
+  if (b.foe.vuln > 0) dmg = Math.floor(dmg * 1.5);
+  const blocked = Math.min(b.foe.block, dmg);
+  b.foe.block -= blocked;
+  const dealt = dmg - blocked;
+  b.foe.hp -= dealt;
+  blog(b, `🌊 ${b.foe.name} kena ${dealt} damage${blocked ? ` (${blocked} ditahan Blok)` : ''}. HP musuh ${Math.max(0, b.foe.hp)}/${b.foe.maxHp}.`, 'you');
+  sfx.hit(); floatNum('-' + dealt, '#ffb59d', 'foe-box');
+  const box = document.getElementById('foe-box');
+  if (box) { box.classList.remove('shake'); void box.offsetWidth; box.classList.add('shake'); }
+  return dealt;
+}
+function hurtPlayer(b, raw, pierce) {
+  let dmg = raw;
+  if (!pierce) { const blocked = Math.min(b.block, dmg); b.block -= blocked; dmg -= blocked; }
+  G.hp -= dmg;
+  blog(b, `💥 Kamu kena ${dmg} damage. HP ${Math.max(0, G.hp)}/${G.maxHp}.`, 'foe');
+  floatNum('-' + dmg, '#ff7a59', 'you-box');
+  return dmg;
+}
+function rollIntent(b) {
+  const m = b.foe.moves[b.foe.moveIdx % b.foe.moves.length];
+  b.foe.moveIdx += 1;
+  const [kind, val, hits] = m;
+  if (kind === 'atk') b.foe.intent = { kind, val: val + b.foe.str, label: `⚔️ Menyerang ${val + b.foe.str}` };
+  else if (kind === 'multi') b.foe.intent = { kind, val: val + b.foe.str, hits, label: `⚔️ Menyerang ${val + b.foe.str} × ${hits}` };
+  else if (kind === 'guard') b.foe.intent = { kind, val, label: `🛡️ Bertahan +${val} Blok` };
+  else if (kind === 'buff') b.foe.intent = { kind, val, label: `💪 Menguat +${val} Kekuatan` };
+  else b.foe.intent = { kind, val: 0, label: '🌀 Mengganggu: kamu Lemah & Rentan' };
+}
+function beginPlayerTurn(first) {
+  B.turn += 1;
+  B.block = first ? B.block : 0;
+  B.energy = B.maxEnergy + (first && hasRelic('lentera2') ? 1 : 0);
+  B.firstAtkUsed = false;
+  if (!first) setTide(B, B.tide + 1);
+  if (B.lighthouse > 0) { setTide(B, B.tide + 1); B.block += B.lighthouse; blog(B, `🗼 Sorot Mercusuar: Pasang +1, Blok +${B.lighthouse}.`, 'sys'); }
+  drawCards(B, 5 + (first && hasRelic('kompas') ? 1 : 0));
+  blog(B, `— Giliran ${B.turn}: Pasang level ${B.tide}, Lampu ${B.energy}. —`, 'sys');
+}
+function playCard(i) {
+  if (!B || B.over) return;
+  const inst = B.hand[i];
+  if (!inst) return;
+  const c = CARDS[inst.id];
+  if (c.cost > B.energy) return;
+  B.energy -= c.cost;
+  B.hand.splice(i, 1);
+  G.cardsPlayed += 1;
+  blog(B, `🃏 Kamu memainkan ${c.name}${inst.up ? '+' : ''}.`, 'you');
+  sfx.card();
+  if (inst.id === 'karat' && hasRelic('garam')) B.foe.rust += 2;
+  c.fx(B, inst.up);
+  if (c.exhaust) B.exhaustPile.push(inst); else B.discard.push(inst);
+  if (checkBattleEnd()) return;
+  renderBattle();
+}
+function endTurn() {
+  if (!B || B.over) return;
+  B.discard.push(...B.hand); B.hand = [];
+  const foe = B.foe, intent = foe.intent;
+  /* rust ticks at the start of the foe's turn, ignoring block */
+  if (foe.rust > 0) {
+    foe.hp -= foe.rust;
+    blog(B, `🦀 Karat menggerogoti ${foe.name}: ${foe.rust} damage.`, 'you');
+    foe.rust = Math.max(0, foe.rust - 1);
+    if (checkBattleEnd()) return;
+  }
+  foe.block = 0;
+  let pWeak = 0, pVuln = 0;
+  if (intent.kind === 'atk' || intent.kind === 'multi') {
+    const hits = intent.hits || 1;
+    for (let h = 0; h < hits; h++) {
+      let dmg = intent.val;
+      if (foe.weak > 0) dmg = Math.floor(dmg * 0.75);
+      if (B.pVuln > 0) dmg = Math.floor(dmg * 1.5);
+      hurtPlayer(B, dmg, false);
+      if (G.hp <= 0) return checkBattleEnd();
+    }
+  } else if (intent.kind === 'guard') {
+    foe.block += intent.val;
+    blog(B, `🛡️ ${foe.name} bertahan: +${intent.val} Blok.`, 'foe');
+  } else if (intent.kind === 'buff') {
+    foe.str += intent.val;
+    blog(B, `💪 ${foe.name} menguat: Kekuatan +${foe.str}. Serangannya makin sakit!`, 'foe');
+  } else {
+    pWeak = 1; pVuln = 1;
+    blog(B, `🌀 ${foe.name} mengganggumu: seranganmu Lemah dan kamu Rentan giliran depan.`, 'foe');
+  }
+  if (foe.weak > 0) foe.weak -= 1;
+  if (foe.vuln > 0) foe.vuln -= 1;
+  B.pWeak = pWeak; B.pVuln = pVuln;
+  if (B.pWeak > 0) B.str = Math.max(0, B.str - 0); /* weak noted in log; foe-side math above */
+  rollIntent(B);
+  beginPlayerTurn(false);
+  renderBattle();
+}
+function checkBattleEnd() {
+  if (G.hp <= 0) { B.over = true; G.hp = 0; sfx.lose(); showEnd(false); return true; }
+  if (B.foe.hp <= 0) {
+    B.over = true;
+    G.kills += 1;
+    if (B.elite) G.elites += 1;
+    G.score += B.boss ? 800 : B.elite ? 300 : 120;
+    sfx.win();
+    if (B.boss) { showEnd(true); return true; }
+    showReward();
+    return true;
+  }
+  return false;
+}
+
+function foeArt(foe, size) {
+  return `<div style="font-size:${size}px;line-height:1.05;filter:drop-shadow(0 12px 16px rgba(0,0,0,.55))">${foe.art}</div>`;
+}
+function chipsHTML(list) {
+  const chips = list.filter(x => x[1] > 0).map(x => `<span class="chip ${x[0]}">${x[2]} ${x[1]}</span>`).join('');
+  return `<div class="chips">${chips || '<span style="color:var(--dim);font-size:13px">—</span>'}</div>`;
+}
+function renderBattle() {
+  const foe = B.foe;
+  const foePct = clamp(foe.hp / foe.maxHp * 100, 0, 100);
+  const myPct = clamp(G.hp / G.maxHp * 100, 0, 100);
+  const orbs = Array.from({ length: Math.max(B.maxEnergy, B.energy) }, (_, i) =>
+    `<span class="orb${i < B.energy ? '' : ' off'}"></span>`).join('');
+  const oppHand = Array.from({ length: 5 }, () => '<div class="opp-card"></div>').join('');
+  const hand = B.hand.map((inst, i) => cardHTML(inst, {
+    onclick: `playCard(${i})`,
+    disabled: CARDS[inst.id].cost > B.energy,
+    foot: `tekan ${i + 1}`,
+  })).join('') || '<p style="color:var(--dim);font-size:17px;padding:70px 0">Tangan kosong — akhiri giliran.</p>';
+  app.innerHTML = topbar() + `
+  <div class="turn-banner">⚔️ PELABUHAN ${G.floor + 1} · GILIRAN ${B.turn}${B.elite ? ' · ELITE' : ''}${B.boss ? ' · BOS AKHIR' : ''}</div>
+  <div class="battle-grid" style="margin-top:12px">
+    <div class="fighter" id="you-box">
+      <div class="art">${lighthouseSVG(165)}</div>
+      <h3>Penjaga Mercusuar</h3><div class="role">KAMU · DEK ${G.deck.length} KARTU</div>
+      <div class="hpbar"><div style="width:${myPct}%"></div></div>
+      <div class="hpnum">❤️ ${G.hp} / ${G.maxHp} HP</div>
+      ${chipsHTML([['block', B.block, '🛡️ Blok'], ['str', B.str, '💪 Kekuatan'], ['weak', B.pWeak || 0, '🌀 Lemah'], ['vuln', B.pVuln || 0, '🎯 Rentan']])}
+      <div class="intent" style="border-color:var(--teal);background:rgba(46,196,182,.1)">
+        🏮 Lampu <b style="color:var(--gold)">${B.energy}</b> · Pasang <b style="color:var(--teal)">${B.tide}/5</b>
+      </div>
+    </div>
+    <div class="center-col">
+      <div class="tide-box">
+        <h4>🌕 PASANG — LEVEL ${B.tide} / 5</h4>
+        <div class="tide-meter">${[0,1,2,3,4].map(i => `<div class="tide-pip${i < B.tide ? ' on' : ''}"></div>`).join('')}</div>
+        <div class="tide-note">Ombak Kecil sekarang <b>${6 + B.tide} damage</b> · Perisai Karang <b>${5 + (5 - B.tide)} Blok</b> · Tsunami Mini <b>${Math.max(4, B.tide * 6)} damage</b>. Pasang naik +1 tiap giliranmu.</div>
+      </div>
+      <div class="log" id="battle-log">${B.log.map(l => `<div class="${l.cls}">${esc(l.msg)}</div>`).join('')}</div>
+      <button class="btn" onclick="endTurn()" style="align-self:center">Akhiri Giliran ⏭️ <span class="kbd">Space</span></button>
+    </div>
+    <div class="fighter" id="foe-box">
+      <div class="art">${foeArt(foe, 118)}</div>
+      <h3>${esc(foe.name)}</h3><div class="role">${esc(foe.role)}</div>
+      <div class="hpbar"><div style="width:${foePct}%"></div></div>
+      <div class="hpnum">❤️ ${Math.max(0, foe.hp)} / ${foe.maxHp} HP</div>
+      ${chipsHTML([['block', foe.block, '🛡️ Blok'], ['str', foe.str, '💪 Kekuatan'], ['rust', foe.rust, '🦀 Karat'], ['weak', foe.weak, '🌀 Lemah'], ['vuln', foe.vuln, '🎯 Rentan']])}
+      <div class="intent">Niat berikutnya: <b>${esc(foe.intent.label)}</b></div>
+      <div class="opp-hand" title="Tangan lawan (tertutup)">${oppHand}</div>
+      <div style="color:var(--dim);font-size:13px;margin-top:5px">tangan lawan · 5 kartu tertutup</div>
+    </div>
+  </div>
+  <div class="hand">${hand}</div>
+  <div class="hand-bar">
+    <div class="energy">🏮 ${orbs} <b>${B.energy}</b> Lampu</div>
+    <div class="pile">🂠 Dek <b>${B.draw.length}</b> · Buang <b>${B.discard.length}</b> · Exhaust <b>${B.exhaustPile.length}</b></div>
+    <button class="btn ghost" onclick="showDeck('battle')">🃏 Dek</button>
+  </div>`;
+  const log = document.getElementById('battle-log');
+  if (log) log.scrollTop = log.scrollHeight;
+}
+
+/* ---------- rewards & between-battle screens ---------- */
+let pendingGold = 0;
+function showReward() {
+  const base = B.elite ? ri(55, 80) : ri(22, 38);
+  pendingGold = Math.round(base * (hasRelic('botol') ? 1.3 : 1));
+  const choices = rewardChoices(3);
+  const relicLine = B.elite ? `<p style="margin-top:10px">${esc(gainRelic(randomRelic()))}</p>` : '';
+  sfx.coin();
+  app.innerHTML = topbar() + `<div class="panel">
+    <h2>🏆 ${esc(B.foe.name)} Kalah!</h2>
+    <p>Pelabuhan ${G.floor + 1} aman. Kamu dapat <b style="color:var(--gold)">🪙 ${pendingGold} emas</b>
+    dan boleh mengambil <b style="color:var(--gold)">1 kartu</b> untuk dekmu (${G.deck.length} kartu sekarang).</p>
+    ${relicLine}
+    <div class="pick-row">${choices.map(id => cardHTML({ id, up:false }, { onclick: `takeReward('${id}')` })).join('')}</div>
+    <button class="btn ghost" onclick="takeReward(null)">Lewati kartu (dek tetap ramping)</button>
+  </div>`;
+}
+function takeReward(id) {
+  G.gold += pendingGold; pendingGold = 0;
+  if (id) G.deck.push({ id, up:false });
+  advanceFloor();
+}
+function showTreasure() {
+  const gold = ri(45, 85);
+  G.gold += gold;
+  const line = gainRelic(randomRelic());
+  sfx.coin();
+  app.innerHTML = topbar() + `<div class="panel" style="margin-top:6vh">
+    <div style="font-size:84px">🎁</div>
+    <h2>Harta Karam!</h2>
+    <p>Di lambung kapal karam kamu menemukan <b style="color:var(--gold)">🪙 ${gold} emas</b>.<br>${esc(line)}</p>
+    <div style="margin-top:24px"><button class="btn" onclick="advanceFloor()">Lanjut Berlayar ⛵</button></div>
+  </div>`;
+}
+function showRest() {
+  const canUpgrade = G.deck.some(c => !c.up);
+  app.innerHTML = topbar() + `<div class="panel" style="margin-top:5vh">
+    <div style="font-size:84px">🔥</div>
+    <h2>Api Unggun di Dermaga</h2>
+    <p>Malam tenang. HP kamu <b style="color:#fff">${G.hp}/${G.maxHp}</b>. Pilih satu:</p>
+    <div class="choice-list">
+      <button class="choice" onclick="restHeal()">🛌 <b>Istirahat</b> — pulihkan ${Math.round(G.maxHp * .3)} HP (30% maksimum).</button>
+      <button class="choice" onclick="showUpgrade()" ${canUpgrade ? '' : 'disabled'}>🔨 <b>Tempa Kartu</b> — upgrade 1 kartu jadi versi + yang lebih kuat.</button>
+    </div>
+  </div>`;
+}
+function restHeal() { heal(Math.round(G.maxHp * .3)); advanceFloor(); }
+function showUpgrade() {
+  const idxs = G.deck.map((c, i) => [c, i]).filter(([c]) => !c.up);
+  app.innerHTML = topbar() + `<div class="panel" style="max-width:1100px">
+    <h2>🔨 Pilih Kartu untuk Ditempa</h2>
+    <p>Kartu terpilih jadi versi <b style="color:var(--teal)">+</b> permanen.</p>
+    <div class="deck-grid">${idxs.map(([c, i]) => cardHTML(c, { onclick: `doUpgrade(${i})` })).join('')}</div>
+    <button class="btn ghost" onclick="showRest()">← Kembali</button>
+  </div>`;
+}
+function doUpgrade(i) { G.deck[i].up = true; G.score += 40; sfx.coin(); advanceFloor(); }
+
+/* ---------- shop ---------- */
+let shopStock = null;
+function priceOf(base) { return Math.round(base * (hasRelic('kunci') ? 0.75 : 1)); }
+function showShop() {
+  if (!shopStock) {
+    shopStock = {
+      cards: rewardChoices(3).map(id => ({ id, price: priceOf(CARDS[id].rarity === 'langka' ? ri(110, 150) : ri(55, 85)), sold: false })),
+      relic: { id: randomRelic(), price: priceOf(ri(130, 170)), sold: false },
+      removePrice: priceOf(60), removed: false,
+    };
+  }
+  const s = shopStock;
+  app.innerHTML = topbar() + `<div class="panel" style="max-width:1120px">
+    <h2>🛒 Toko Pelabuhan</h2>
+    <p>Emasmu <b style="color:var(--gold)">🪙 ${G.gold}</b>${hasRelic('kunci') ? ' · Kunci Dermaga: harga −25%' : ''}. Beli yang memperkuat rencana dekmu, bukan sekadar yang mahal.</p>
+    <div class="shop-grid">
+      ${s.cards.map((it, i) => `<div class="shop-item">
+          ${cardHTML({ id: it.id, up: false })}
+          <button class="btn ${it.sold || G.gold < it.price ? 'ghost' : ''}" ${it.sold || G.gold < it.price ? 'disabled' : ''} onclick="buyCard(${i})">${it.sold ? 'Terjual' : '🪙 ' + it.price}</button>
+        </div>`).join('')}
+      <div class="shop-item">
+        <div class="card pwr" style="width:176px;min-height:238px">
+          <div class="cost">★</div><div class="cname">${esc(RELICS[s.relic.id].name)}</div>
+          <div class="ctype">Relic</div><div class="cart">${RELICS[s.relic.id].art}</div>
+          <div class="cdesc">${esc(RELICS[s.relic.id].desc)}</div>
+          <div class="cfoot">⭐ Relic pelabuhan</div>
+        </div>
+        <button class="btn ${s.relic.sold || G.gold < s.relic.price ? 'ghost' : ''}" ${s.relic.sold || G.gold < s.relic.price ? 'disabled' : ''} onclick="buyRelic()">${s.relic.sold ? 'Terjual' : '🪙 ' + s.relic.price}</button>
+      </div>
+    </div>
+    <div class="choice-list">
+      <button class="choice" onclick="showRemove()" ${s.removed || G.gold < s.removePrice || G.deck.length <= 5 ? 'disabled' : ''}>
+        ✂️ <b>Buang 1 kartu dari dek</b> — 🪙 ${s.removePrice}. Dek ramping = kartu terbaikmu lebih sering muncul.</button>
+      <button class="choice" onclick="leaveShop()">⛵ <b>Tinggalkan toko</b> — lanjut ke pelabuhan berikutnya.</button>
+    </div>
+  </div>`;
+}
+function buyCard(i) {
+  const it = shopStock.cards[i];
+  if (it.sold || G.gold < it.price) return;
+  G.gold -= it.price; it.sold = true;
+  G.deck.push({ id: it.id, up: false }); sfx.coin(); showShop();
+}
+function buyRelic() {
+  const r = shopStock.relic;
+  if (r.sold || G.gold < r.price) return;
+  G.gold -= r.price; r.sold = true;
+  gainRelic(r.id); sfx.coin(); showShop();
+}
+function showRemove() {
+  app.innerHTML = topbar() + `<div class="panel" style="max-width:1100px">
+    <h2>✂️ Buang Kartu Mana?</h2>
+    <p>Biaya 🪙 ${shopStock.removePrice}. Kartu hilang permanen dari dek.</p>
+    <div class="deck-grid">${G.deck.map((c, i) => cardHTML(c, { onclick: `doRemove(${i})` })).join('')}</div>
+    <button class="btn ghost" onclick="showShop()">← Kembali</button>
+  </div>`;
+}
+function doRemove(i) {
+  G.gold -= shopStock.removePrice; shopStock.removed = true;
+  G.deck.splice(i, 1); sfx.card(); showShop();
+}
+function leaveShop() { shopStock = null; advanceFloor(); }
+
+/* ---------- events ---------- */
+const EVENTS = [
+  { art:'🧜', title:'Siren di Karang', text:'Seorang siren menawarkan mutiara berkilau. “Tukar sedikit darahmu, Penjaga, dan laut akan berpihak padamu.”',
+    choices:[
+      { label:'🩸 <b>Terima tawaran</b> — kehilangan 8 HP, dapat relic acak.', can:() => G.hp > 8,
+        run:() => { G.hp -= 8; return gainRelic(randomRelic()); } },
+      { label:'⛵ <b>Berlayar pergi</b> — pulihkan 6 HP karena angin baik.', can:() => true,
+        run:() => { heal(6); return 'Angin buritan mengantar perahumu. +6 HP.'; } },
+    ] },
+  { art:'🏝️', title:'Pulau Tak Bernama', text:'Pulau kecil yang tidak ada di peta. Ada gua berkilau dan pohon kelapa penuh buah.',
+    choices:[
+      { label:'🕳️ <b>Masuk gua</b> — 50%: harta 80 emas; 50%: jebakan, −10 HP.', can:() => true,
+        run:() => { if (rnd() < .5) { G.gold += 80; return '🪙 Peti harta! +80 emas.'; } G.hp = Math.max(1, G.hp - 10); return '💥 Jebakan batu! −10 HP.'; } },
+      { label:'🥥 <b>Istirahat di pantai</b> — pulihkan 12 HP.', can:() => true,
+        run:() => { heal(12); return 'Kelapa muda dan tidur siang. +12 HP.'; } },
+    ] },
+  { art:'🎣', title:'Nelayan Tua', text:'Nelayan tua mengangguk ke dek kartumu. “Kau main terlalu banyak kartu lemah, Nak. Sini, kubantu.”',
+    choices:[
+      { label:'🔨 <b>Minta ditempakan</b> — upgrade 1 kartu acak.', can:() => G.deck.some(c => !c.up),
+        run:() => { const c = pick(G.deck.filter(x => !x.up)); c.up = true; return `🔨 ${CARDS[c.id].name} jadi ${CARDS[c.id].name}+!`; } },
+      { label:'🐟 <b>Beli ikan bakar</b> — bayar 30 emas, pulihkan 15 HP.', can:() => G.gold >= 30,
+        run:() => { G.gold -= 30; heal(15); return 'Ikan bakar terenak se-kepulauan. +15 HP.'; } },
+      { label:'🙏 <b>Berterima kasih &amp; pergi</b>.', can:() => true, run:() => 'Kau berlayar dengan hati ringan.' },
+    ] },
+  { art:'🌪️', title:'Pusaran Aneh', text:'Pusaran air berputar melawan arah pasang. Di tengahnya melayang kartu berkilau.',
+    choices:[
+      { label:'🌀 <b>Terjun mengambilnya</b> — dapat kartu langka acak, −6 HP.', can:() => G.hp > 6,
+        run:() => { G.hp -= 6; const id = pick(POOL.filter(x => CARDS[x].rarity === 'langka')); G.deck.push({ id, up:false }); return `🃏 Dapat ${CARDS[id].name}! −6 HP.`; } },
+      { label:'🧭 <b>Putar haluan</b> — dapat 35 emas dari muatan hanyut.', can:() => true,
+        run:() => { G.gold += 35; return '🪙 Muatan hanyut dipungut. +35 emas.'; } },
+    ] },
+];
+let curEvent = null;
+function showEvent() {
+  curEvent = pick(EVENTS);
+  app.innerHTML = topbar() + `<div class="panel" style="margin-top:5vh">
+    <div style="font-size:84px">${curEvent.art}</div>
+    <h2>${esc(curEvent.title)}</h2>
+    <p>${esc(curEvent.text)}</p>
+    <div class="choice-list">
+      ${curEvent.choices.map((ch, i) => `<button class="choice" onclick="doEvent(${i})" ${ch.can() ? '' : 'disabled'}>${ch.label}</button>`).join('')}
+    </div>
+  </div>`;
+}
+function doEvent(i) {
+  const result = curEvent.choices[i].run();
+  sfx.coin();
+  app.innerHTML = topbar() + `<div class="panel" style="margin-top:6vh">
+    <div style="font-size:72px">${curEvent.art}</div>
+    <h2>${esc(curEvent.title)}</h2>
+    <p>${esc(result)}</p>
+    <p style="margin-top:8px">❤️ ${G.hp}/${G.maxHp} HP · 🪙 ${G.gold} emas · 🃏 ${G.deck.length} kartu</p>
+    <div style="margin-top:24px"><button class="btn" onclick="advanceFloor()">Lanjut Berlayar ⛵</button></div>
+  </div>`;
+}
+
+/* ---------- end screens & grades ---------- */
+function finalScore(won) {
+  let s = G.score + G.kills * 50 + G.elites * 150 + G.relics.length * 60 + G.gold;
+  if (won) s += 1000 + G.hp * 8;
+  const mins = (Date.now() - G.startedAt) / 60000;
+  if (won && mins < 25) s += 250;
+  return s;
+}
+function gradeOf(s, won) {
+  if (!won) return s >= 900 ? 'C' : '—';
+  if (s >= 2600) return 'S';
+  if (s >= 2100) return 'A';
+  if (s >= 1600) return 'B';
+  return 'C';
+}
+function showEnd(won) {
+  const s = finalScore(won);
+  const grade = gradeOf(s, won);
+  const mins = Math.max(1, Math.round((Date.now() - G.startedAt) / 60000));
+  if (won) sfx.win();
+  app.innerHTML = `<div class="panel" style="margin-top:4vh">
+    <div>${won ? lighthouseSVG(150) : '<div style="font-size:88px">🌊</div>'}</div>
+    <h2>${won ? 'MERCUSUAR MENYALA LAGI!' : 'PERAHUMU TENGGELAM…'}</h2>
+    <p>${won
+      ? 'Leviathan berbalik ke palung, lampumu menyapu kepulauan, dan 12 pelabuhan bernapas lega. Pasang tertinggi lewat — dan kamu masih berdiri.'
+      : `Laut menang kali ini di pelabuhan ${Math.min(G.floor + 1, 12)}. Tapi pasang selalu kembali, Penjaga. Susun dek yang lebih ramping dan coba lagi.`}</p>
+    <div class="grade">${grade}</div>
+    <div style="letter-spacing:3px;color:var(--dim)">GRADE ${won ? 'PELAYARAN' : 'SEMENTARA'} · SKOR ${s}</div>
+    <table class="score-table">
+      <tr><td>🏝️ Pelabuhan dicapai</td><td>${Math.min(G.floor + (won ? 1 : 0), 12)} / 12</td></tr>
+      <tr><td>⚔️ Musuh dikalahkan</td><td>${G.kills} (elite ${G.elites})</td></tr>
+      <tr><td>🃏 Kartu dimainkan</td><td>${G.cardsPlayed}</td></tr>
+      <tr><td>🃏 Ukuran dek akhir</td><td>${G.deck.length} kartu, ${G.deck.filter(c => c.up).length} ter-upgrade</td></tr>
+      <tr><td>⭐ Relic terkumpul</td><td>${G.relics.length}</td></tr>
+      <tr><td>❤️ HP tersisa</td><td>${Math.max(0, G.hp)} / ${G.maxHp}</td></tr>
+      <tr><td>🪙 Emas tersisa</td><td>${G.gold}</td></tr>
+      <tr><td>⏱️ Waktu berlayar</td><td>${mins} menit</td></tr>
+    </table>
+    <div class="title-btns">
+      <button class="btn" onclick="startRun()">⛵ Berlayar Lagi</button>
+      <button class="btn ghost" onclick="showTitle()">🏠 Judul</button>
+    </div>
+  </div>`;
+}
+
+/* ---------- keyboard ---------- */
+document.addEventListener('keydown', e => {
+  if (!B || B.over || !document.querySelector('.hand')) return;
+  if (e.code === 'Space') { e.preventDefault(); endTurn(); }
+  const n = parseInt(e.key, 10);
+  if (n >= 1 && n <= 9) playCard(n - 1);
+});
+
+/* ---------- screenshot seeds (?shot=title|battle|map|win) ----------
+   Real game states, pre-seeded so screenshots show true renders. */
+function shotSetup(kind) {
+  seed = 20261218;
+  if (kind === 'title') { showTitle(); return; }
+  newRun();
+  if (kind === 'map') {
+    G.floor = 4; G.hp = 58; G.gold = 143; G.score = 640;
+    G.relics = ['kompas', 'kerang'];
+    G.deck.push({ id:'tsunami', up:true }, { id:'badai', up:false }, { id:'benteng', up:true });
+    showMap(); return;
+  }
+  if (kind === 'win') {
+    G.floor = 11; G.hp = 41; G.gold = 96; G.score = 1500; G.kills = 9; G.elites = 2;
+    G.cardsPlayed = 87; G.relics = ['kompas', 'kerang', 'pancing', 'layar'];
+    G.deck.push({ id:'tsunami', up:true }, { id:'palung', up:false }, { id:'mercusuar', up:true });
+    G.startedAt = Date.now() - 18 * 60000;
+    showEnd(true); return;
+  }
+  /* battle: mid-fight vs elite, tide high, readable hand */
+  G.floor = 6; G.hp = 54; G.gold = 121; G.score = 720;
+  G.relics = ['kompas', 'kerang', 'pancing'];
+  G.deck = [
+    { id:'ombak', up:true }, { id:'tsunami', up:false }, { id:'karang', up:true },
+    { id:'badai', up:false }, { id:'pasangnaik', up:false }, { id:'harpun', up:true },
+    { id:'benteng', up:false }, { id:'karat', up:false }, { id:'siren', up:false },
+    { id:'angin', up:false }, { id:'pusaran', up:true }, { id:'lentera', up:false },
+  ];
+  startBattle(true, false);
+  B.foe = { ...FOES.find(f => f.id === 'kraken'), hp: 74, maxHp: 128, block: 0, str: 3,
+            weak: 0, vuln: 2, rust: 4, moveIdx: 2, intent: null };
+  rollIntent(B);
+  B.tide = 4; B.energy = 3; B.block = 11; B.turn = 5;
+  B.hand = [ { id:'ombak', up:true }, { id:'tsunami', up:false }, { id:'karang', up:true },
+             { id:'badai', up:false }, { id:'harpun', up:true } ];
+  B.draw = G.deck.slice(5); B.discard = [{ id:'pasangnaik', up:false }, { id:'karat', up:false }];
+  B.log = [
+    { msg:'— Giliran 5: Pasang level 4, Lampu 3. —', cls:'sys' },
+    { msg:'🌕 PASANG TERTINGGI sebentar lagi! Ombakmu menghantam paling keras.', cls:'sys' },
+    { msg:'🃏 Kamu memainkan Karat Laut.', cls:'you' },
+    { msg:'🦀 Karat menggerogoti Kraken Purba: 5 damage.', cls:'you' },
+    { msg:'💪 Kraken Purba menguat: Kekuatan +3. Serangannya makin sakit!', cls:'foe' },
+    { msg:'🛡️ Kamu dapat 11 Blok (total 11).', cls:'you' },
+  ];
+  renderBattle();
+}
+const shot = new URLSearchParams(location.search).get('shot');
+if (shot) shotSetup(shot); else showTitle();
+</script>
+</body>
+</html>
